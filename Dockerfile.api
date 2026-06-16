@@ -1,0 +1,34 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy dependency files
+COPY pyproject.toml ./
+
+# Install Python dependencies
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -e ".[dev]"
+
+# Copy application code
+COPY stochsim/ ./stochsim/
+COPY alembic/ ./alembic/
+COPY alembic.ini ./
+
+# Create non-root user
+RUN useradd -m -u 1000 stochsim && \
+    chown -R stochsim:stochsim /app
+
+USER stochsim
+
+EXPOSE 8000
+
+CMD ["uvicorn", "stochsim.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# Made with Bob
